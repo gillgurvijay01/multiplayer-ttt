@@ -1,0 +1,50 @@
+services:
+
+  postgres:
+    build: ./postgres
+    container_name: ttt_postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  pgadmin:
+    build: ./pgadmin
+    container_name: ttt_pgadmin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+
+  nakama:
+    build: ./nakama
+    container_name: ttt_nakama
+    ports:
+      - "7350:7350"
+      - "7351:7351"
+    depends_on:
+      - postgres
+    entrypoint: ["/bin/sh", "-c"]
+    volumes:
+      # Mount modules for development with watch mode
+      - ./nakama/modules/src:/build/src:ro
+      - ./nakama/modules/build:/nakama/data/modules
+    command: >
+      "/nakama/nakama migrate up --database.address postgres://admin:admin@postgres:5432/nakama?sslmode=disable &&
+       /nakama/nakama --name TicTacToeServer --database.address postgres://admin:admin@postgres:5432/nakama?sslmode=disable --logger.level DEBUG"
+  # Development service for building modules with watch mode
+  nakama-builder:
+    image: node:20-alpine
+    container_name: ttt_nakama_builder
+    working_dir: /build
+    volumes:
+      - ./nakama/modules:/build
+    command: sh -c "npm install && npm run watch"
+    profiles:
+      - dev
+
+volumes:
+  pgdata:

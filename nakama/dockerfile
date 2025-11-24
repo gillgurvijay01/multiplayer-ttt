@@ -1,0 +1,22 @@
+# Build stage for TypeScript modules
+FROM node:20-alpine AS builder
+
+WORKDIR /build
+
+# Copy package files
+COPY modules/package.json modules/package-lock.json ./
+RUN npm ci
+
+# Copy source files and build
+COPY modules/tsconfig.json ./
+COPY modules/src ./src
+RUN npm run build
+
+# Final stage - Nakama runtime
+FROM heroiclabs/nakama:3.20.0
+
+# Copy Nakama config
+COPY config/nakama.yml /nakama/data/nakama.yml
+
+# Copy TS build output from builder stage
+COPY --from=builder /build/build /nakama/data/modules

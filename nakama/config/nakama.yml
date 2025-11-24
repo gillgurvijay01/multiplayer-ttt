@@ -1,0 +1,12 @@
+name: "TicTacToeServer"
+
+logger:
+  level: "DEBUG"
+
+database:
+  addresses:
+    - "postgres://admin:admin@postgres:5432/nakama?sslmode=disable"
+
+runtime:
+  javascript:
+    path: "/nakama/data/modules"
